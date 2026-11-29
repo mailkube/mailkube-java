@@ -194,6 +194,7 @@ String signature = Webhooks.sign("wh_1", timestamp, body, secret);
 | `EmailFailedEvent` | `email.failed` | `message()`, `failed()` — dropped at dispatch, never transmitted |
 | `EmailOpenedEvent` | `email.opened` | `message()`, `open()` |
 | `EmailClickedEvent` | `email.clicked` | `message()`, `click()` — with the link |
+| `EmailComplainedEvent` | `email.complained` | `message()`, `complaint()`: the recipient reported it as spam and is now suppressed |
 | `DomainStatusEvent` | `domain.status` | the domain, its new state, and `previous()` |
 | `WebhookStatusEvent` | `webhook.status` | the endpoint, its new state, and `previous()` |
 | `UnknownEvent` | anything else | `type()` and `raw()` |

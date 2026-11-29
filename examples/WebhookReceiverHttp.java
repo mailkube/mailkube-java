@@ -18,6 +18,7 @@ import com.mailkube.exception.SignatureVerificationException;
 import com.mailkube.model.DomainStatusEvent;
 import com.mailkube.model.EmailBouncedEvent;
 import com.mailkube.model.EmailClickedEvent;
+import com.mailkube.model.EmailComplainedEvent;
 import com.mailkube.model.EmailDeliveredEvent;
 import com.mailkube.model.EmailDeliveryDelayedEvent;
 import com.mailkube.model.EmailFailedEvent;
@@ -98,6 +99,8 @@ void describe(WebhookEvent event) {
             "opened at " + e.open().timestamp()
                 + (e.open().ipAddress() == null ? "" : " from " + e.open().ipAddress());
         case EmailClickedEvent e -> "clicked " + e.click().link();
+        case EmailComplainedEvent e ->
+            "complaint from " + e.complaint().recipient() + " via " + e.complaint().provider();
         case DomainStatusEvent e -> "domain " + e.domain() + " is now " + e.status();
         case WebhookStatusEvent e -> "endpoint " + e.endpointUrl() + " active=" + e.isActive();
         // A type this SDK release predates. The payload is still here in full.

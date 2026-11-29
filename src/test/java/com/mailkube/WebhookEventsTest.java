@@ -10,6 +10,7 @@ import com.mailkube.exception.MailkubeException;
 import com.mailkube.model.DomainStatusEvent;
 import com.mailkube.model.EmailBouncedEvent;
 import com.mailkube.model.EmailClickedEvent;
+import com.mailkube.model.EmailComplainedEvent;
 import com.mailkube.model.EmailDeliveredEvent;
 import com.mailkube.model.EmailDeliveryDelayedEvent;
 import com.mailkube.model.EmailFailedEvent;
@@ -79,6 +80,11 @@ class WebhookEventsTest {
                         EmailClickedEvent.TYPE,
                         "\"click\":{\"ipAddress\":\"203.0.113.7\",\"userAgent\":\"Mail/1\",\"timestamp\":\"T8\","
                                 + "\"link\":\"https://example.com/x\"}"),
+                messageEvent(
+                        EmailComplainedEvent.TYPE,
+                        "\"complaint\":{\"recipient\":\"alice@example.com\","
+                                + "\"timestamp\":\"2026-10-15T08:30:00.000Z\","
+                                + "\"feedback_type\":\"abuse\",\"provider\":\"yahoo.com\"}"),
                 parse(
                         DomainStatusEvent.TYPE,
                         "\"domain\":\"yourdomain.com\",\"status\":\"verified\",\"onboarding_state\":\"done\","
@@ -146,6 +152,13 @@ class WebhookEventsTest {
                 assertEquals("203.0.113.7", e.click().ipAddress());
                 yield e.type();
             }
+            case EmailComplainedEvent e -> {
+                assertEquals("alice@example.com", e.complaint().recipient());
+                assertEquals("2026-10-15T08:30:00.000Z", e.complaint().timestamp());
+                assertEquals("abuse", e.complaint().feedbackType());
+                assertEquals("yahoo.com", e.complaint().provider());
+                yield e.type();
+            }
             case DomainStatusEvent e -> {
                 assertEquals("verified", e.status());
                 assertEquals("pending", e.previous().status());
@@ -179,6 +192,7 @@ class WebhookEventsTest {
                         "email.failed",
                         "email.opened",
                         "email.clicked",
+                        "email.complained",
                         "domain.status",
                         "webhook.status",
                         "something.invented_next_year"),
