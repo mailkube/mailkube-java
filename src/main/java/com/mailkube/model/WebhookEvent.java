@@ -33,6 +33,7 @@ public sealed interface WebhookEvent
                 EmailFailedEvent,
                 EmailOpenedEvent,
                 EmailClickedEvent,
+                EmailComplainedEvent,
                 DomainStatusEvent,
                 WebhookStatusEvent,
                 UnknownEvent {

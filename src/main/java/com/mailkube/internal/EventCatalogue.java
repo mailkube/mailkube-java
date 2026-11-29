@@ -1,11 +1,13 @@
 package com.mailkube.internal;
 
 import com.mailkube.model.ClickContext;
+import com.mailkube.model.ComplaintContext;
 import com.mailkube.model.DeliveryContext;
 import com.mailkube.model.DomainStatusEvent;
 import com.mailkube.model.DomainStatusPrevious;
 import com.mailkube.model.EmailBouncedEvent;
 import com.mailkube.model.EmailClickedEvent;
+import com.mailkube.model.EmailComplainedEvent;
 import com.mailkube.model.EmailDeliveredEvent;
 import com.mailkube.model.EmailDeliveryDelayedEvent;
 import com.mailkube.model.EmailFailedEvent;
@@ -35,7 +37,7 @@ import java.util.Map;
  *
  * <p>Dispatch is a lookup in a constant registry keyed by each event's own {@code TYPE}, not a
  * {@code switch} over the type string. Both would work; the registry stays one statement as the
- * catalogue grows, where a twelve-arm switch is a single method whose complexity climbs with every
+ * catalogue grows, where a thirteen-arm switch is a single method whose complexity climbs with every
  * event added. What guarantees the catalogue is complete is not this class but the exhaustive
  * {@code switch} over the sealed {@code WebhookEvent} in the tests, which stops compiling the
  * moment a permitted type has no arm.
@@ -94,6 +96,9 @@ public final class EventCatalogue {
             Map.entry(
                     EmailClickedEvent.TYPE,
                     (createdAt, data, raw) -> new EmailClickedEvent(createdAt, message(data), click(data), raw)),
+            Map.entry(
+                    EmailComplainedEvent.TYPE,
+                    (createdAt, data, raw) -> new EmailComplainedEvent(createdAt, message(data), complaint(data), raw)),
             Map.entry(DomainStatusEvent.TYPE, (createdAt, data, raw) -> domainStatus(createdAt, data, raw)),
             Map.entry(WebhookStatusEvent.TYPE, (createdAt, data, raw) -> webhookStatus(createdAt, data, raw)));
 
@@ -182,6 +187,15 @@ public final class EventCatalogue {
                 Json.text(nested, "timestamp"),
                 Json.text(nested, "link"),
                 Json.text(nested, "country"));
+    }
+
+    private static ComplaintContext complaint(Map<String, Object> data) {
+        Map<String, Object> nested = Json.object(data, "complaint");
+        return new ComplaintContext(
+                Json.text(nested, "recipient"),
+                Json.text(nested, "timestamp"),
+                Json.text(nested, "feedback_type"),
+                Json.text(nested, "provider"));
     }
 
     private static SuppressionContext suppression(Map<String, Object> data) {
