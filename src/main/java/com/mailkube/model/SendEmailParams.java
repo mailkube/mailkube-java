@@ -256,7 +256,10 @@ public final class SendEmailParams {
         /**
          * Make a retry safe: the API replays the original response instead of sending twice.
          *
-         * <p>This one is not a body field. It travels as the {@code Idempotency-Key} header.
+         * <p>This one is not a body field. It travels as the {@code Idempotency-Key} header, so a
+         * key holding a non-ASCII character, CR or LF makes the send raise
+         * {@link com.mailkube.exception.MailkubeException} before any request, naming
+         * {@code idempotencyKey} and never its value.
          *
          * @param idempotencyKey the key
          * @return this builder

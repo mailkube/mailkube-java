@@ -1,5 +1,6 @@
 package com.mailkube;
 
+import com.mailkube.internal.HeaderValues;
 import com.mailkube.internal.RequestSpec;
 import com.mailkube.internal.SendTransport;
 import com.mailkube.model.Email;
@@ -30,16 +31,20 @@ public final class Emails {
      *
      * <p>Supply {@code html} and/or {@code text} for a raw send, or {@code templateId} for a saved
      * template. {@code idempotencyKey} travels as the {@code Idempotency-Key} header rather than
-     * in the body. Setting {@code scheduledAt} schedules the send instead of delivering it now;
-     * the result then reports {@link Email#isScheduled()}.
+     * in the body, so it must be ASCII with no line break: any other key raises
+     * {@link com.mailkube.exception.MailkubeException} before a request is made, naming
+     * {@code idempotencyKey} and never its value. Setting {@code scheduledAt} schedules the send
+     * instead of delivering it now; the result then reports {@link Email#isScheduled()}.
      *
      * @param params the send parameters, from {@link SendEmailParams#builder}
      * @return the accepted-send result
+     * @throws com.mailkube.exception.MailkubeException when the idempotency key holds a non-ASCII
+     *     character, CR or LF
      */
     public Email send(SendEmailParams params) {
         RequestSpec spec = RequestSpec.post("emails", params.body());
         if (params.idempotencyKey() != null) {
-            spec = spec.withHeader("Idempotency-Key", params.idempotencyKey());
+            spec = spec.withHeader("Idempotency-Key", HeaderValues.require("idempotencyKey", params.idempotencyKey()));
         }
         return transport.sendEmail(spec);
     }

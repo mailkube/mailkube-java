@@ -60,10 +60,7 @@ public final class Config {
             System.Logger.Level logLevel,
             String userAgentSuffix,
             Map<String, String> environment) {
-        String key = apiKey != null ? apiKey : environment.get(ENV_API_KEY);
-        if (key == null || key.isEmpty()) {
-            throw new ConfigurationException("no API key provided: pass apiKey(...) or set " + ENV_API_KEY);
-        }
+        String key = resolveApiKey(apiKey, environment);
         String resolved = baseUrl != null ? baseUrl : environment.getOrDefault(ENV_BASE_URL, DEFAULT_BASE_URL);
         this.apiKey = key;
         this.baseUrl = parse(resolved);
@@ -73,12 +70,35 @@ public final class Config {
     }
 
     /**
+     * Find the API key and check that it can travel as the {@code Authorization} header.
+     *
+     * <p>The key is checked here, when the client is built, rather than on the first request, so a
+     * key that could never be sent fails where it was configured. The error names the builder
+     * parameter or the environment variable the key came from, never the key.
+     *
+     * @param apiKey the key given to the builder, or null to read {@value #ENV_API_KEY}
+     * @param environment the environment lookup
+     * @return the key
+     * @throws ConfigurationException when there is no key at all
+     * @throws com.mailkube.exception.MailkubeException when the key holds a non-ASCII character, CR or LF
+     */
+    private static String resolveApiKey(String apiKey, Map<String, String> environment) {
+        boolean fromBuilder = apiKey != null;
+        String key = fromBuilder ? apiKey : environment.get(ENV_API_KEY);
+        if (key == null || key.isEmpty()) {
+            throw new ConfigurationException("no API key provided: pass apiKey(...) or set " + ENV_API_KEY);
+        }
+        return HeaderValues.require(fromBuilder ? "apiKey" : ENV_API_KEY, key);
+    }
+
+    /**
      * Normalize a caller-supplied User-Agent token, rejecting anything unusable.
      *
-     * <p>A value carrying CR or LF is dropped rather than sanitized: a header value that could
-     * split the request is not one this library will send, and silently repairing it hides the
-     * caller's bug. Extracted from the constructor so that constructor stays under the complexity
-     * gate rather than growing a branch per option.
+     * <p>A value carrying CR, LF or any non-ASCII character is dropped rather than sanitized: a
+     * header value that could split the request, or that the HTTP library cannot encode, is not
+     * one this library will send, and silently repairing it hides the caller's bug. The header is
+     * then this library's own token alone. Extracted from the constructor so that constructor
+     * stays under the complexity gate rather than growing a branch per option.
      *
      * @param suffix the caller's token, possibly null
      * @return the token to use, or an empty string for none
@@ -88,7 +108,7 @@ public final class Config {
             return "";
         }
         String trimmed = suffix.strip();
-        return trimmed.indexOf('\r') >= 0 || trimmed.indexOf('\n') >= 0 ? "" : trimmed;
+        return HeaderValues.isSendable(trimmed) ? trimmed : "";
     }
 
     /**

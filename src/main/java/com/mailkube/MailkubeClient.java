@@ -182,6 +182,11 @@ public final class MailkubeClient implements AutoCloseable {
         /**
          * The API key. Falls back to {@code MAILKUBE_API_KEY}.
          *
+         * <p>The key travels in the {@code Authorization} header, so one holding a non-ASCII
+         * character, CR or LF raises {@link com.mailkube.exception.MailkubeException} from
+         * {@link #build()}, whether it came from here or from the environment. The message names
+         * {@code apiKey} (or {@code MAILKUBE_API_KEY}) and never the key.
+         *
          * @param apiKey the key
          * @return this builder
          */
@@ -283,8 +288,10 @@ public final class MailkubeClient implements AutoCloseable {
          * {@code mailkube-java/1.2.3 my-cli/1.0.0}.
          *
          * <p>Give it the conventional {@code name/version} form. Surrounding whitespace is
-         * trimmed, and a value containing CR or LF is ignored rather than sanitized: a header
-         * value that could be split is not one this library will send.
+         * trimmed, and a value containing CR, LF or any non-ASCII character is ignored rather
+         * than sanitized: a header value that could be split, or that the HTTP client cannot
+         * encode, is not one this library will send. The User-Agent is then this library's token
+         * alone.
          *
          * @param suffix the token to append
          * @return this builder
