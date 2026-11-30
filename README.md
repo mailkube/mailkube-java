@@ -69,15 +69,22 @@ covers everything, including JSON.
 Set `userAgentSuffix` when your software wraps this SDK — a CLI, an internal service, a framework
 integration — so requests can be attributed to the tool the user actually ran. This library's token
 stays leading, giving `mailkube-java/1.1.0 my-cli/1.0.0`. Give it the conventional `name/version`
-form; surrounding whitespace is trimmed, and a value containing CR or LF is ignored rather than
-sanitized, since a header value that could be split is not one this library will send.
+form; surrounding whitespace is trimmed, and a value containing CR, LF or any non-ASCII character is
+ignored rather than sanitized, since a header value that could be split, or that the HTTP client
+cannot encode, is not one this library will send. The User-Agent is then `mailkube-java/<version>`
+alone.
+
+The API key and an `idempotencyKey` travel as headers, so a value containing CR, LF or a non-ASCII
+character is refused with a `MailkubeException` before any request: when the client is built for the
+key (from `apiKey(...)` or `MAILKUBE_API_KEY`), and when the email is sent for the idempotency key.
+The message names the parameter and never its value.
 
 Pass your own `HttpClient` to add a proxy, an SSL context or instrumentation. A client you inject
 belongs to you: `close()` will not close it.
 
 There are deliberately **no built-in retries**. A `RateLimitException` carries `retryAfter()` and a
 `ServerException` is safe to retry with backoff, so the calling application decides. Set
-`idempotencyKey` to make a retry safe.
+`idempotencyKey` to make a retry safe; it must be ASCII with no line break.
 
 ### Concurrency
 
